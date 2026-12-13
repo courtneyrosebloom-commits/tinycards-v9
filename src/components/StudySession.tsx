@@ -157,7 +157,7 @@ export function StudySession({ cards, mode, initialInputMode, profile, title, on
       }
       // Cloud is the source of truth: upload after every answered card
       // (debounced inside the store; falls back to local while offline).
-      void pushUserProfile(profile, { reason: 'card-answered' });
+      if (profile) void pushUserProfile(profile, { reason: 'card-answered' });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to grade answer';
       setError(message);

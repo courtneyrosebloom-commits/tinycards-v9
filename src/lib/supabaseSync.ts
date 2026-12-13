@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Card, DailyStat, ProfileId, ReviewState, Settings } from './types';
 import { MAX_STRENGTH } from './types';
 import { DEFAULT_PUBLISHED_TIERED_CSV_URL, DEFAULT_SHEETS_CSV_URL } from './types';
-import { getAllCards, getAllStats, putCards, putDailyStats, putReviewStates, getSettings, saveSettings } from './db';
+import { getAllCards, getAllStats, getReviewStates, putCards, putDailyStats, putReviewStates, getSettings, saveSettings } from './db';
 import { getActiveProfile, isProfileId } from './profile';
 
 const FALLBACK_SUPABASE_URL = 'https://jmdpdmpzybanzlinkbye.supabase.co';
@@ -111,10 +111,12 @@ export function normalizeCardsState(raw: unknown): Record<string, ReviewState> {
   }
 
   const obj = raw as Record<string, unknown>;
-  if (Array.isArray(obj.cards)) return normalizeCardsState(obj.cards);
+  // The review map is the source of truth; a sibling `cards` array only holds
+  // card content, so it must never shadow real progress.
   if (obj.reviews && typeof obj.reviews === 'object' && !Array.isArray(obj.reviews)) {
     return normalizeCardsState(obj.reviews);
   }
+  if (Array.isArray(obj.cards)) return normalizeCardsState(obj.cards);
 
   for (const [cardId, value] of Object.entries(obj)) {
     if (value && typeof value === 'object') out[cardId] = normalizeReviewState(value);
@@ -356,13 +358,22 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
 
     const remoteCards = normalizeCardContents(row?.cards_state);
     if (remoteCards.length > 0) await putCards(remoteCards, profile);
-    await putReviewStates(remoteReviews, profile);
-    await putDailyStats(remoteStats, profile);
+
+    // Merge, never overwrite: whichever side has more review history per card
+    // wins, so a device that studied offline keeps its progress.
+    const localReviewMap = await getReviewStates(profile);
+    const localReviews: Record<string, ReviewState> = {};
+    for (const [cardId, state] of localReviewMap) localReviews[cardId] = state;
+    const mergedReviews = mergeReviewStates(localReviews, remoteReviews);
+    await putReviewStates(mergedReviews, profile);
+
+    const localStats = await getAllStats(profile);
+    await putDailyStats(mergeDailyStats(localStats, remoteStats), profile);
 
     const settings = await getSettings(profile);
     const remoteCsvUrl = (row?.sheets_csv_url || '').trim();
     const statsThemeHex = themeHexFromStats(row?.stats);
-    const learnedCards = Object.values(remoteReviews).filter((r) => (r.strength ?? 0) >= 5).length;
+    const learnedCards = Object.values(mergedReviews).filter((r) => (r.strength ?? 0) >= 5).length;
 
     await saveSettings(
       {

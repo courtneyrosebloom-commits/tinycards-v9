@@ -1,7 +1,8 @@
 // TinyDeck Service Worker
 // Cache version - update this on each deploy to bust caches
 // This can be auto-injected at build time via a script
-const CACHE_VERSION = 'v2026.12.11-1';
+// Replaced at build time (vite.config.ts) so every deploy gets a fresh cache name
+const CACHE_VERSION = '__SW_BUILD_ID__';
 const CACHE = `tinydeck-${CACHE_VERSION}`;
 const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
