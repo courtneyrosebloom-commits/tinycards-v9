@@ -6,9 +6,9 @@ import { DEFAULT_PUBLISHED_TIERED_CSV_URL, DEFAULT_SHEETS_CSV_URL } from './type
 import { getAllCards, getAllStats, putCards, putDailyStats, putReviewStates, getSettings, saveSettings } from './db';
 import { getActiveProfile, isProfileId } from './profile';
 
-const FALLBACK_SUPABASE_URL = 'https://nmjnmuoduxirhtwgmeww.supabase.co';
+const FALLBACK_SUPABASE_URL = 'https://jmdpdmpzybanzlinkbye.supabase.co';
 const FALLBACK_SUPABASE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5tam5tdW9kdXhpcmh0d2dtZXd3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NDgwNTMsImV4cCI6MjExMjIyNDA1M30.KF_ynX2DJzCdT_yQSs9I8pnT2iCNg6xxPF9MylSqXUU';
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZHBkbXB6eWJhbnpsaW5rYnllIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNDA3MzksImV4cCI6MjExMjcxNjczOX0.GzbRZogkEDTTxTOfn_6InTPc-pC5PHbFJvodPGJa3oo';
 
 function resolveEnv(value: string | undefined, fallback: string): string {
   const v = (value || '').trim();

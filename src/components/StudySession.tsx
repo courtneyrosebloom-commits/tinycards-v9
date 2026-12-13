@@ -5,6 +5,7 @@ import type { Challenge } from '@/lib/study';
 import { buildRound, normalizeAnswer } from '@/lib/study';
 import { gradeCard } from '@/lib/srs';
 import { putCard, bumpDailyStat, getSettings, saveSettings, todayStr } from '@/lib/db';
+import { pushUserProfile } from '@/lib/userProfileStore';
 import { playSfx, setSfxEnabled } from '@/lib/sfx';
 import { CardImage } from '@/components/CardImage';
 import { Sparkles } from '@/components/Sparkles';
@@ -154,6 +155,9 @@ export function StudySession({ cards, mode, initialInputMode, profile, title, on
       } else {
         await saveSettings({ ...st, xp: st.xp + gainedXp }, profile);
       }
+      // Cloud is the source of truth: upload after every answered card
+      // (debounced inside the store; falls back to local while offline).
+      void pushUserProfile(profile, { reason: 'card-answered' });
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Failed to grade answer';
       setError(message);

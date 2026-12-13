@@ -135,3 +135,28 @@ export interface StudyResult {
 }
 
 export const MAX_STRENGTH = 5;
+
+/** Completion/accuracy/unlock status for one deck, stored inside cloud stats. */
+export interface DeckProgressEntry {
+  cards: number;
+  reviewed: number;
+  mastery: number; // 0-100 completion
+  accuracy: number; // 0-100
+  maxUnlockedTier: number;
+}
+
+/** One day of the accuracy-trend curve, stored inside cloud stats. */
+export interface LearningCurvePoint {
+  date: string; // YYYY-MM-DD
+  xp: number;
+  reviewed: number;
+  correct: number;
+  accuracy: number; // 0-100
+}
+
+/** Per-profile look & feel, stored inside cloud stats. */
+export interface DisplaySettings {
+  themeHex: string; // '' = app default
+  displayMode: DisplayMode;
+  customShadeIndex: 1 | 2 | 3 | 4;
+}

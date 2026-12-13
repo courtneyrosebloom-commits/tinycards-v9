@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { Card, DisplayMode, ProfileId, Settings } from '@/lib/types';
 import { saveSettings, exportBackup, importBackup } from '@/lib/db';
+import { pushUserProfile } from '@/lib/userProfileStore';
 import { syncFromCsv, parseCsv } from '@/lib/sync';
 import { PROFILES } from '@/lib/profile';
 import {
@@ -238,6 +239,7 @@ export function SettingsScreen({
   async function saveDisplay(mode: DisplayMode, tier: 1 | 2 | 3 | 4 = customTier) {
     await saveSettings({ ...settings, displayMode: mode, customTier: tier }, activeProfile);
     onRefresh();
+    void pushUserProfile(activeProfile, { reason: 'display-settings' });
   }
 
   async function saveThemeHex(value: string) {
@@ -256,6 +258,7 @@ export function SettingsScreen({
     await saveSettings({ ...settings, themeHex: normalizeHex(trimmed) }, activeProfile);
     setThemeHex(normalizeHex(trimmed));
     onRefresh();
+    void pushUserProfile(activeProfile, { reason: 'display-settings' });
   }
 
   async function saveUrl() {

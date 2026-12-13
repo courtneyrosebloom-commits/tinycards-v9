@@ -35,8 +35,8 @@ import { syncFromCsv, fetchCsv } from '@/lib/sync';
 import { filterToUnlockedTiers, computeTiers, cardTier, getTierScope } from '@/lib/tiers';
 import { getActiveProfile, setActiveProfile, PROFILES } from '@/lib/profile';
 import type { ProfileId } from '@/lib/profile';
-import { hydrateFromCloudFirst, syncProgressWithSupabase } from '@/lib/supabaseSync';
 import { triggerUnifiedSync } from '@/lib/unifiedSync';
+import { loadUserProfile, pushUserProfile } from '@/lib/userProfileStore';
 import { applyTheme, settingsThemeHex } from '@/lib/theme';
 
 type Tab = 'home' | 'path' | 'packs' | 'stats' | 'settings';
@@ -89,7 +89,7 @@ export default function App() {
       setHydrated(false);
       setHydrationNote(null);
       setHydrationLearned(0);
-      const result = await hydrateFromCloudFirst(profile);
+      const result = await loadUserProfile(profile);
       const s = await getSettings(profile);
       const sheetUrl = (s.sheetsCsvUrl || DEFAULT_PUBLISHED_TIERED_CSV_URL).trim();
       if (result.status !== 'error' && navigator.onLine && sheetUrl) {
