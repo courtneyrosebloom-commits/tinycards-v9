@@ -1,45 +1,52 @@
 // TinyDeck Service Worker
-// Cache version - update this on each deploy to bust caches
-// This can be auto-injected at build time via a script
-// Replaced at build time (vite.config.ts) so every deploy gets a fresh cache name
+// Replaced at build time (vite.config.ts) so every deploy gets a fresh cache name.
 const CACHE_VERSION = '__SW_BUILD_ID__';
 const CACHE = `tinydeck-${CACHE_VERSION}`;
-const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const SHELL = ['/', '/manifest.json'];
 
-// Pages that should never be cached (always fetch fresh)
-const UNCACHED_PATHS = ['/index.html', '/'];
-
-// Static asset extensions that are safe to cache long-term (they have content hashes)
-const STATIC_ASSET_EXTENSIONS = ['.js', '.css', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.woff', '.woff2', '.ttf', '.eot', '.ico'];
+const STATIC_ASSET_EXTENSIONS = [
+  '.js',
+  '.css',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.gif',
+  '.webp',
+  '.svg',
+  '.woff',
+  '.woff2',
+  '.ttf',
+  '.eot',
+  '.ico',
+];
 
 function isStaticAsset(url) {
   return STATIC_ASSET_EXTENSIONS.some((ext) => url.pathname.endsWith(ext));
 }
 
-function isUncachedPath(url) {
-  return UNCACHED_PATHS.includes(url.pathname);
-}
-
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
-  );
-  
-  // Notify clients when a new SW is installed and waiting
-  e.waitUntil(
-    self.registration.update().then(() => {
-      self.clients.matchAll().then((clients) => {
-        clients.forEach((client) => {
-          client.postMessage({ type: 'UPDATE_AVAILABLE', version: CACHE_VERSION });
-        });
-      });
-    }).catch(() => {}) // Ignore errors in background update check
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(SHELL))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() =>
+        self.clients.matchAll().then((clients) => {
+          clients.forEach((client) => {
+            client.postMessage({ type: 'UPDATE_AVAILABLE', version: CACHE_VERSION });
+          });
+        })
+      )
+      .catch(() => {})
   );
 });
 
@@ -49,29 +56,19 @@ self.addEventListener('fetch', (e) => {
 
   const url = new URL(req.url);
 
-  // Never intercept API/proxy requests or cross-origin requests
+  // Never intercept API/proxy requests or cross-origin requests (e.g. Supabase, Google Sheets)
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Navigation requests (HTML): ALWAYS network-first, never cache HTML
-  // This ensures users always get the latest index.html on deploy
-  if (req.mode === 'navigate' || isUncachedPath(url)) {
+  // Navigation requests (HTML): network-first, fall back to cached '/' offline
+  if (req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
     e.respondWith(
-      fetch(req)
-        .then((res) => {
-          // Don't cache HTML responses - always fetch fresh
-          return res;
-        })
-        .catch(() => {
-          // Offline fallback: try to return cached index.html
-          return caches.match('/index.html');
-        })
+      fetch(req).catch(() => caches.match('/') || caches.match('/index.html'))
     );
     return;
   }
 
-  // Static assets (JS, CSS, images with hashes): cache-first
-  // These have content hashes in filenames, so safe to cache aggressively
+  // Static assets (hashed JS/CSS/media): cache-first within this build's cache
   if (isStaticAsset(url)) {
     e.respondWith(
       caches.match(req).then(
@@ -79,7 +76,7 @@ self.addEventListener('fetch', (e) => {
           cached ||
           fetch(req)
             .then((res) => {
-              if (res.ok && req.url.startsWith(self.location.origin)) {
+              if (res.ok) {
                 const copy = res.clone();
                 caches.open(CACHE).then((c) => c.put(req, copy));
               }
@@ -91,11 +88,11 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Everything else (manifest, icons, etc.): network-first with cache fallback
+  // Everything else (manifest, etc.): network-first with cache fallback
   e.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok && req.url.startsWith(self.location.origin)) {
+        if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
@@ -105,12 +102,14 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
-// Handle version check messages from client
 self.addEventListener('message', (e) => {
-  if (e.data === 'checkVersion') {
+  if (e.data === 'checkVersion' && e.ports && e.ports[0]) {
     e.ports[0].postMessage({ version: CACHE_VERSION });
   }
   if (e.data && e.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
+```[cite: 22]
+
+One quick check: paste `vite.config.ts` if you want me to verify that `__SW_BUILD_ID__` is actually being replaced during `npm run build`[cite: 10, 22]—if it isn't replaced, every build would share the same `CACHE` name and hold onto old JS files!
