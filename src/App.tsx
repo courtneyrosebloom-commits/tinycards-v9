@@ -682,6 +682,3 @@ export default function App() {
     </div>
   );
 }
-```[cite: 2]
-
-If you'd also like me to rewrite the full `src/lib/supabaseSync.ts` file with the `putReviewStates(mergedReviews, profile)` fix included so you don't have to edit lines in it by hand, just let me know[cite: 3, 15]!
