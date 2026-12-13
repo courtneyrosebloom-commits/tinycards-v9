@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Brand ramp defaults (indigo). The per-user theme engine overrides these
+   custom properties at runtime with the user's hex hue; semantic status
+   colors (gold/green/orange/red) are hard-coded and never read these. */
+:root {
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-200: #c7d2fe;
+  --brand-300: #a5b4fc;
+  --brand-400: #818cf8;
+  --brand-500: #4f46e5;
+  --brand-600: #4338ca;
+  --brand-700: #3730a3;
+  --brand-800: #312e81;
+  --brand-900: #1e1b4b;
+  --theme-hex: #4f46e5;
+
+  /* Surface roles for display modes. Light (default) matches the original
+     hard-coded palette exactly; dark/medium/custom reroute these variables.
+     Components use the `surface-*` utilities so one attribute flip re-skins
+     the whole app. */
+  --surface-page: #f1f5f9;
+  --surface-surface: #ffffff;
+  --surface-surface-alt: #f1f5f9;
+  --surface-surface-inset: #f8fafc;
+  --surface-text: #1e293b;
+  --surface-text-strong: #0f172a;
+  --surface-text-muted: #475569;
+  --surface-text-faint: #94a3b8;
+  --surface-border-soft: #e2e8f0;
+  --surface-header-from: var(--brand-600);
+  --surface-header-to: var(--brand-500);
+  --surface-header-text: #ffffff;
+}
+
+html[data-display-mode='dark'] {
+  --brand-50: rgba(255, 255, 255, 0.06);
+}
+
+@layer utilities {
+  /* Display-mode-aware surface utilities. `!important`-free: they are plain
+     aliases so utilities like hover: still compose naturally. */
+  .surface-page {
+    background-color: var(--surface-page) !important;
+  }
+  .surface-card {
+    background-color: var(--surface-surface) !important;
+  }
+  .surface-alt {
+    background-color: var(--surface-surface-alt) !important;
+  }
+  .surface-inset {
+    background-color: var(--surface-surface-inset) !important;
+  }
+  .text-strong {
+    color: var(--surface-text-strong) !important;
+  }
+  .text-body {
+    color: var(--surface-text) !important;
+  }
+  .text-muted {
+    color: var(--surface-text-muted) !important;
+  }
+  .text-faint {
+    color: var(--surface-text-faint) !important;
+  }
+  .border-soft {
+    border-color: var(--surface-border-soft) !important;
+  }
+  .header-gradient {
+    background-image: linear-gradient(to bottom, var(--surface-header-from), var(--surface-header-to)) !important;
+  }
+  .header-text {
+    color: var(--surface-header-text) !important;
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 300ms ease;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+  button {
+    touch-action: manipulation;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .sparkle-fall {
+    animation-name: sparkle-fall;
+    animation-timing-function: cubic-bezier(0.25, 0.6, 0.45, 1);
+    animation-fill-mode: both;
+    opacity: 0;
+  }
+  .card-enter {
+    animation: card-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .shake-x {
+    animation: shake-x 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  .ring-shimmer {
+    animation: gold-shimmer 2.4s ease-in-out infinite;
+  }
+  .float-up-badge {
+    animation: float-up-badge 1.3s ease-out both;
+  }
+  .summary-card-enter {
+    animation: card-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .theme-fade {
+    transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease, box-shadow 300ms ease;
+  }
+}
+
+@keyframes card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-9px); }
+  30% { transform: translateX(8px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+  90% { transform: translateX(1px); }
+}
+
+@keyframes gold-shimmer {
+  0%, 100% { filter: drop-shadow(0 0 2px rgba(234, 179, 8, 0.35)); }
+  50% { filter: drop-shadow(0 0 9px rgba(234, 179, 8, 0.9)); }
+}
+
+@keyframes float-up-badge {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.95);
+  }
+}
+
+@keyframes sparkle-fall {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+    transform: translate(calc(var(--drift, 0px) * 0.15), -14px) rotate(45deg) scale(1.15);
+  }
+  100% {
+    transform: translate(var(--drift, 0px), 46vh) rotate(320deg) scale(0.75);
+    opacity: 0;
+  }
+}
+
